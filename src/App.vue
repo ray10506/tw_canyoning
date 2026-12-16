@@ -268,6 +268,9 @@ import SearchCard from "./components/SearchCard.vue";
 import SettingsPanel from "./components/SettingsPanel.vue";
 import { pb } from "./lib/pb";
 import { fetchElevation } from "./lib/elevation";
+import { hotSpringRoute } from "./lib/hotSpring";
+import { routeGpx } from "./lib/routeGpx";
+import { NZ_ENABLED, matchesBrowseType } from "./lib/browse";
 import { fetchAllWaterLevels, waterTone, nzWaterStations, type WaterStation, type WaterTone } from "./lib/waterLevel";
 import { haversineKm } from "./lib/geo";
 import { useResizableWidth } from "./lib/useResizableWidth";
@@ -336,6 +339,7 @@ function openSearch() {
 }
 
 function changeSearchCountry(country: 'tw' | 'nz') {
+  if (!NZ_ENABLED) country = 'tw';
   if (country === hydrologyCountry.value) return;
   hydrologyCountry.value = country;
   selectedRegion.value = [];
@@ -358,7 +362,7 @@ const searchCoversSidebar = computed(
   () => activePanel.value === "search" && isPhoneViewport.value,
 );
 
-function changeBrowseMode(mode: "route" | "nz" | "hydrology") {
+function changeBrowseMode(mode: "route" | "hotSpring" | "nz" | "hydrology") {
   const country = mode === 'hydrology' ? hydrologyCountry.value : mode === 'nz' ? 'nz' : 'tw';
   clearAllFilters();
   hydrologyCountry.value = country;
@@ -368,6 +372,7 @@ function changeBrowseMode(mode: "route" | "nz" | "hydrology") {
 }
 
 function changeHydrologyCountry(country: 'tw' | 'nz') {
+  if (!NZ_ENABLED) country = 'tw';
   hydrologyCountry.value = country;
   detailItem.value = null;
   waterStationDetail.value = null;
@@ -487,12 +492,12 @@ const canyonRoutes = ref<any[]>([]);   // Taiwan routes only
 const nzRoutes = ref<any[]>([]);        // NZ routes only
 const routesLoaded = ref(false);
 const routesLoading = ref(false);
-const browseMode = ref<'route' | 'nz' | 'hydrology' | 'search'>('route');
+const browseMode = ref<'route' | 'hotSpring' | 'nz' | 'hydrology' | 'search'>('route');
 const hydrologyCountry = ref<'tw' | 'nz'>('tw');
 const routeFilter = ref({ v: "", a: "", t: "", drop: "" });
 const filterGpx = ref(false);
 const routeSortDescending = ref(false);
-type SearchType = "route" | "water" | "rainfall";
+type SearchType = "route" | "hotSpring" | "water" | "rainfall";
 const searchTypes = ref<SearchType[]>(["route"]);
 const routeOnlySearch = computed(() => searchTypes.value.length === 1 && searchTypes.value[0] === "route");
 
@@ -528,22 +533,8 @@ const routeTrack = computed(() => {
     ? { paddingTopLeft: [mapLeft + 40, 40] as [number, number], paddingBottomRight: [cardW + gap * 2, 40] as [number, number] }
     : { paddingTopLeft: [mapLeft + cardW + gap * 2, 40] as [number, number], paddingBottomRight: [40, 40] as [number, number] };
 
-  // 無 GPX track：若有 DB 內的 waypoints（nz_routes）則顯示航點
-  if (!d.gpx_track) {
-    const wps = d.gpx_waypoints ? JSON.parse(d.gpx_waypoints) : [];
-    return wps.length ? { track: [], waypoints: wps, pad } : null;
-  }
-
-  try {
-    return {
-      track: JSON.parse(d.gpx_track),
-      waypoints: d.gpx_waypoints ? JSON.parse(d.gpx_waypoints) : [],
-      pad,
-    };
-  } catch (e) {
-    console.warn("[routeTrack] failed to parse gpx data for route", d.id, e);
-    return null;
-  }
+  const gpx = routeGpx(d.gpx_track, d.gpx_waypoints);
+  return gpx ? { ...gpx, pad } : null;
 });
 
 // Anchor for nearby-station filtering: route GPS + sampled GPX track points
@@ -615,7 +606,7 @@ const routeWaterTones = computed<Map<string, WaterTone>>(() => {
 });
 
 function routeToMarker(r: any) {
-  const gps = r["gps"]?.trim();
+  const gps = (r.marker_gps || r.gps)?.trim();
   if (!gps) return null;
   const parts = gps.split(/[,\s]+/).map(Number);
   if (parts.length < 2 || !isValidLatLng(parts[0], parts[1])) return null;
@@ -943,18 +934,20 @@ async function fetchRoutes(showOverlay: boolean) {
   try {
     const isEn = locale.value === "en";
     const nameF = isEn ? "name_en" : "name";
-    const twFields = 'id,name,name_en,region,region_en,grading,max_drop,approach,total_time,gps,gpx_track,gpx_waypoints,elevation,catchment_km2,catchment_sampled,catchment_gps,deep_pool,ab_shuttle,note';
-    const [twRecords, nzRecords] = await Promise.all([
+    const twFields = 'id,type,name,name_en,region,region_en,grading,max_drop,approach,total_time,gps,parking_gps,gpx_track,gpx_waypoints,elevation,catchment_km2,catchment_sampled,catchment_gps,deep_pool,ab_shuttle,note';
+    const [twRecords, nzRecords, springRecords] = await Promise.all([
       pb.collection("canyon_routes").getFullList({
         sort: nameF,
-        filter: "type = '溪降'",
+        filter: "type = '溪降' || type = '野溪溫泉'",
         fields: twFields,
       }),
-      pb.collection("nz_routes").getFullList({ sort: nameF })
-        .catch(() => [] as any[]), // collection may not exist yet
+      NZ_ENABLED ? pb.collection("nz_routes").getFullList({ sort: nameF })
+        .catch(() => [] as any[]) : Promise.resolve([]), // collection may not exist yet
+      pb.collection("hot_spring").getFullList({ sort: nameF })
+        .catch(() => [] as any[]), // don't let hot springs block canyon routes
     ]);
 
-    canyonRoutes.value = twRecords.map((r) => normaliseRoute(r, isEn));
+    canyonRoutes.value = [...twRecords, ...springRecords.map(hotSpringRoute)].map((r) => normaliseRoute(r, isEn));
     nzRoutes.value     = nzRecords.map((r)  => normaliseRoute(r, isEn));
     routesLoaded.value = true;
   } catch {
@@ -981,13 +974,13 @@ onMounted(async () => {
   // Restore filter state from URL before loading
   const sp = new URLSearchParams(location.search);
   const view = sp.get("view");
-  if (view === "nz" || view === "hydrology" || view === "search") {
+  if ((NZ_ENABLED && view === "nz") || view === "hotSpring" || view === "hydrology" || view === "search") {
     browseMode.value = view;
   }
-  hydrologyCountry.value = view === 'nz' || ((view === 'hydrology' || view === 'search') && sp.get('country') === 'nz') ? 'nz' : 'tw';
+  hydrologyCountry.value = NZ_ENABLED && (view === 'nz' || ((view === 'hydrology' || view === 'search') && sp.get('country') === 'nz')) ? 'nz' : 'tw';
   if (sp.get("q")) searchQuery.value = sp.get("q")!;
   if (sp.get("type")) {
-    const valid: SearchType[] = ["route", "water", "rainfall"];
+    const valid: SearchType[] = ["route", "hotSpring", "water", "rainfall"];
     const parsed = sp.get("type")!.split(",").filter(t => valid.includes(t as SearchType)) as SearchType[];
     if (parsed.length) searchTypes.value = parsed;
   }
@@ -1005,7 +998,10 @@ onMounted(async () => {
   if (routeId) {
     const route = canyonRoutes.value.find((r) => r.id === routeId);
     const nzRoute = nzRoutes.value.find((r) => r.id === routeId);
-    if (route) detailItem.value = { kind: "route", data: route };
+    if (route) {
+      if (browseMode.value !== "search") browseMode.value = route.type === "野溪溫泉" ? "hotSpring" : "route";
+      detailItem.value = { kind: "route", data: route };
+    }
     else if (nzRoute) {
       if (browseMode.value !== 'search') browseMode.value = "nz";
       hydrologyCountry.value = 'nz';
@@ -1024,15 +1020,17 @@ function parseMeters(val: string): number {
 }
 
 const filteredRoutes = computed(() => {
-  if (!searchTypes.value.includes("route")) return [];
+  const isSearching = activePanel.value === "search" || browseMode.value === "search";
   const q = normalize(searchQuery.value.trim());
   const { v, a, t, drop } = routeFilter.value;
   const direction = routeSortDescending.value ? -1 : 1;
   const compareGrade = (a: number, b: number) =>
     a === 999 ? (b === 999 ? 0 : 1) : b === 999 ? -1 : (a - b) * direction;
-  const isNz = browseMode.value === 'search' && hydrologyCountry.value === 'nz';
+  const isNz = isSearching && hydrologyCountry.value === 'nz';
   return (isNz ? nzRoutes.value : canyonRoutes.value)
     .filter((r) => {
+      if (isNz && !searchTypes.value.includes("route")) return false;
+      if (!isNz && !matchesBrowseType(r.type, isSearching ? "search" : browseMode.value, searchTypes.value)) return false;
       const hasGps = r["gps"]?.trim();
       if (!hasGps) return false;
       if (!isNz && !matchRegion(r["region_zh"] || r["region"] || "", selectedRegion.value)) return false;
@@ -1051,7 +1049,7 @@ const filteredRoutes = computed(() => {
         (drop === "41-60" && d > 40 && d <= 60) ||
         (drop === ">60" && d > 60);
       const matchGpx = !filterGpx.value || !!r["gpx_track"];
-      return matchSearch && matchV && matchA && matchT && matchDrop && matchGpx;
+      return matchSearch && (r.type === "野溪溫泉" || (matchV && matchA && matchT && matchDrop && matchGpx));
     })
     .sort((a, b) => {
       const ag = (a["grading"] ?? "").toUpperCase();
@@ -1163,8 +1161,8 @@ const activeFilters = computed(() => {
   const items: { label: string; clear: () => void }[] = [];
   if (!routeOnlySearch.value) {
     const labels = locale.value === "en"
-      ? { route: "Routes", water: "Water stations", rainfall: "Rainfall stations" }
-      : { route: "路線", water: "水位站", rainfall: "雨量站" };
+      ? { route: "Canyons", hotSpring: "Hot springs", water: "Water stations", rainfall: "Rainfall stations" }
+      : { route: "溪降", hotSpring: "野溪溫泉", water: "水位站", rainfall: "雨量站" };
     items.push({
       label: searchTypes.value.map(type => labels[type]).join(locale.value === "en" ? " + " : "、"),
       clear: () => (searchTypes.value = ["route"]),

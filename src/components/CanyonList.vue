@@ -14,8 +14,10 @@
         :class="['browse-btn', { active: browseMode === 'route' }]"
         :aria-pressed="browseMode === 'route'"
         @click="emit('changeBrowseMode', 'route')"
-      >TW</button>
+      >{{ locale === 'en' ? 'Canyons' : '溪降' }}</button>
+      <button :class="['browse-btn', { active: browseMode === 'hotSpring' }]" :aria-pressed="browseMode === 'hotSpring'" @click="emit('changeBrowseMode', 'hotSpring')">{{ locale === 'en' ? 'Hot springs' : '野溪溫泉' }}</button>
       <button
+        v-if="NZ_ENABLED"
         :class="['browse-btn', { active: browseMode === 'nz' }]"
         :aria-pressed="browseMode === 'nz'"
         @click="emit('changeBrowseMode', 'nz')"
@@ -35,14 +37,14 @@
     <DifficultyGuide v-if="showGuide" :records="difficultyRecords" :loading="difficultyLoading" @close="showGuide = false" />
 
     <!-- Taiwan routes tab -->
-    <template v-if="browseMode === 'route'">
-      <div class="guide-row">
+    <template v-if="browseMode === 'route' || browseMode === 'hotSpring'">
+      <div v-if="browseMode !== 'hotSpring'" class="guide-row">
         <button class="guide-btn" @click.stop="openGuide">{{ locale === 'en' ? 'Grading Guide' : '難度說明' }}</button>
       </div>
       <div v-if="!routesLoading" class="list-count">
         <span>{{ canyonRoutes.length }} {{ locale === 'en' ? 'routes' : '條路線' }}</span>
         <button
-          class="sort-btn"
+          v-if="browseMode !== 'hotSpring'" class="sort-btn"
           :title="sortDescending ? (locale === 'en' ? 'Sort easiest first' : '改為由易到難') : (locale === 'en' ? 'Sort hardest first' : '改為由難到易')"
           @click="$emit('toggleSort')"
         >{{ sortDescending ? (locale === 'en' ? 'Hardest first' : '由難到易') : (locale === 'en' ? 'Easiest first' : '由易到難') }}</button>
@@ -56,14 +58,16 @@
             :class="['canyon-item', { active: props.selectedRouteId === route.id }]"
           >
             <button class="route-item" type="button" @click.stop="emit('showDetail', { kind: 'route', data: route })">
-              <div class="canyon-item-inner"><div class="canyon-right">
+            <div class="canyon-item-inner">
+            <div class="canyon-right">
               <div class="canyon-name-row">
                 <span class="canyon-name-wrap">
                   <span class="canyon-name">{{ route.name }}</span>
                 </span>
                 <span v-if="route.max_drop" class="canyon-drop"><span class="drop-label">{{ locale === 'en' ? 'Drop' : '瀑高' }}</span>{{ route.max_drop }}</span>
+                <span v-else-if="Number.isFinite(route.total_distance_km) && route.total_distance_km > 0" class="canyon-drop"><span class="drop-label">{{ locale === 'en' ? 'Distance' : '總里程' }}</span>{{ route.total_distance_km }} km</span>
               </div>
-              <div class="grade-badges">
+              <div v-if="browseMode !== 'hotSpring'" class="grade-badges">
                 <span v-if="vPart(route.grading)" :class="['v-pill', vGradeClass(vPart(route.grading))]">{{ vPart(route.grading) }}</span>
                 <span v-if="aPart(route.grading)" class="a-pill">{{ aPart(route.grading) }}</span>
                 <span v-if="timePart(route.grading)" class="time-pill">{{ timePart(route.grading) }}</span>
@@ -74,7 +78,7 @@
               </div></div>
             </button>
           </li>
-          <li v-if="!canyonRoutes.length" class="empty">{{ locale === 'en' ? 'No results found' : '找不到符合的結果' }}</li>
+          <li v-if="!canyonRoutes.length" class="empty">{{ browseMode === 'hotSpring' ? (locale === 'en' ? 'No hot spring routes available yet' : '目前尚無野溪溫泉路線資料') : (locale === 'en' ? 'No results found' : '找不到符合的結果') }}</li>
         </template>
       </ul>
     </template>
@@ -108,6 +112,7 @@
               <div class="canyon-name-row">
                 <span class="canyon-name">{{ route.name }}</span>
                 <span v-if="route.max_drop" class="canyon-drop"><span class="drop-label">{{ locale === 'en' ? 'Drop' : '瀑高' }}</span>{{ route.max_drop }}</span>
+                <span v-else-if="Number.isFinite(route.total_distance_km) && route.total_distance_km > 0" class="canyon-drop"><span class="drop-label">{{ locale === 'en' ? 'Distance' : '總里程' }}</span>{{ route.total_distance_km }} km</span>
               </div>
               <div class="grade-badges">
                 <span v-if="vPart(route.grading)" :class="['v-pill', vGradeClass(vPart(route.grading))]">{{ vPart(route.grading) }}</span>
@@ -126,7 +131,7 @@
 
     <!-- Hydrology browser / confirmed search results -->
     <template v-else>
-      <div v-if="browseMode === 'hydrology'" class="hydrology-country" role="group" :aria-label="locale === 'en' ? 'Hydrology country' : '水文國家'">
+      <div v-if="NZ_ENABLED && browseMode === 'hydrology'" class="hydrology-country" role="group" :aria-label="locale === 'en' ? 'Hydrology country' : '水文國家'">
         <button class="browse-btn" :class="{ active: hydrologyCountry === 'tw' }" :aria-pressed="hydrologyCountry === 'tw'" @click="emit('changeHydrologyCountry', 'tw')">{{ locale === 'en' ? 'Taiwan' : '台灣' }}</button>
         <button class="browse-btn" :class="{ active: hydrologyCountry === 'nz' }" :aria-pressed="hydrologyCountry === 'nz'" @click="emit('changeHydrologyCountry', 'nz')">{{ locale === 'en' ? 'New Zealand' : '紐西蘭' }}</button>
       </div>
@@ -156,12 +161,14 @@
             :class="['canyon-item', { active: props.selectedRouteId === route.id }]"
           >
             <button class="route-item" type="button" @click.stop="emit('showDetail', { kind: hydrologyCountry === 'nz' ? 'nz' : 'route', data: route })">
-              <div class="canyon-item-inner"><div class="canyon-right">
+              <div class="canyon-item-inner">
+              <div class="canyon-right">
               <div class="canyon-name-row">
                 <span class="canyon-name-wrap">
                   <span class="canyon-name">{{ route.name }}</span>
                 </span>
                 <span v-if="route.max_drop" class="canyon-drop"><span class="drop-label">{{ locale === 'en' ? 'Drop' : '瀑高' }}</span>{{ route.max_drop }}</span>
+                <span v-else-if="Number.isFinite(route.total_distance_km) && route.total_distance_km > 0" class="canyon-drop"><span class="drop-label">{{ locale === 'en' ? 'Distance' : '總里程' }}</span>{{ route.total_distance_km }} km</span>
               </div>
               <div class="grade-badges">
                 <span v-if="vPart(route.grading)" :class="['v-pill', vGradeClass(vPart(route.grading))]">{{ vPart(route.grading) }}</span>
@@ -214,6 +221,7 @@
 </template>
 
 <script setup lang="ts">
+import { NZ_ENABLED } from "../lib/browse"
 import { ref, watch, nextTick, computed } from 'vue'
 import { vGradeClass } from '../lib/grade'
 import DifficultyGuide from './DifficultyGuide.vue'
@@ -248,7 +256,7 @@ const props = defineProps<{
   selectedRouteId: string | null
   selectedStationKey: string | null
   sortDescending: boolean
-  browseMode: 'route' | 'nz' | 'hydrology' | 'search'
+  browseMode: 'route' | 'hotSpring' | 'nz' | 'hydrology' | 'search'
   hydrologyCountry: 'tw' | 'nz'
   searchQuery: string
   waterStations: WaterStation[]
@@ -260,7 +268,7 @@ const emit = defineEmits<{
   select: [id: string]
   close: []
   toggleSort: []
-  changeBrowseMode: [mode: 'route' | 'nz' | 'hydrology']
+  changeBrowseMode: [mode: 'route' | 'hotSpring' | 'nz' | 'hydrology']
   changeHydrologyCountry: [country: 'tw' | 'nz']
   showDetail: [item: { kind: 'canyon' | 'route' | 'nz', data: any }]
   selectWaterStation: [station: WaterStation]
@@ -750,7 +758,9 @@ function starsPart(grading: string): string {
 
 .canyon-item-inner {
   display: flex;
+  gap: 12px;
 }
+
 
 .canyon-right {
   flex: 1;

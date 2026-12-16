@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict'
-import { observation } from './collect-water-level.mjs'
+import { observation, errorDetails } from './collect-water-level.mjs'
+
+const failure = new TypeError('fetch failed', { cause: new AggregateError([{ code: 'ETIMEDOUT' }, { code: 'ENETUNREACH' }]) })
+assert.equal(errorDetails(failure), 'fetch failed ETIMEDOUT ENETUNREACH')
+assert.equal(errorDetails({ status: 403, message: 'private', originalError: failure }), 'HTTP 403 ETIMEDOUT ENETUNREACH')
 
 const record = { stationid: '1010H006', checkresult: 'true', datetime: '2026-09-07T13:10:00', waterlevel: '-0.01' }
 const now = Date.parse('2026-09-07T06:00:00Z')

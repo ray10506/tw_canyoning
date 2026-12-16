@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { NZ_ENABLED } from "../lib/browse"
 import { missingRouteFields, publicRouteUrl } from './routeChecks'
 import ApiPerformance from './ApiPerformance.vue'
 import { computed, onMounted, ref } from 'vue'
@@ -153,7 +154,7 @@ onMounted(() => { document.title = '管理後台 · 溪降地圖'; window.addEve
         <p v-if="error && !selected" role="alert" class="error">{{ error }}</p><p v-if="notice" role="status" class="success">{{ notice }} <a v-if="savedUrl" :href="savedUrl" target="_blank" rel="noopener noreferrer">查看前台路線 ↗</a></p><p v-if="busy" role="status" class="hint">處理中…</p>
         <template v-if="tab === 'routes'">
           <div class="heading"><div><h1>路線管理</h1><p>先存草稿，確認內容與來源後再發布。</p></div><button class="primary" :disabled="busy" @click="edit()">新增路線</button></div>
-          <div class="toolbar"><label>國家<select :value="country" :disabled="busy" @change="switchCountry"><option value="canyon_routes">台灣</option><option value="nz_routes">紐西蘭</option></select></label><label class="search">搜尋路線<input v-model="search" type="search" placeholder="名稱、英文名稱或地區"></label><label>狀態<select v-model="status"><option value="">全部</option><option v-for="value in ['published','draft','archived']" :key="value" :value="value">{{ labels[value] }}</option></select></label><button :disabled="busy" @click="switchTab('routes')">重新載入</button></div>
+          <div class="toolbar"><label>國家<select :value="country" :disabled="busy" @change="switchCountry"><option value="canyon_routes">台灣</option><option v-if="NZ_ENABLED" value="nz_routes">紐西蘭</option></select></label><label class="search">搜尋路線<input v-model="search" type="search" placeholder="名稱、英文名稱或地區"></label><label>狀態<select v-model="status"><option value="">全部</option><option v-for="value in ['published','draft','archived']" :key="value" :value="value">{{ labels[value] }}</option></select></label><button :disabled="busy" @click="switchTab('routes')">重新載入</button></div>
           <label v-if="!selected" class="issue-toggle"><input v-model="issuesOnly" type="checkbox">只看資料待補（本國 {{ issueCount }} 條）</label>
           <p v-if="!selected && issuesOnly" class="hint">檢查名稱、地區、難度、GPS、來源與授權說明是否填寫；不代表資料正確性或路線安全評估。</p>
           <div v-if="!selected" class="route-list"><button v-for="row in visibleRows" :key="row.id" :disabled="busy" @click="edit(row)"><span><strong>{{ row.name || row.name_en }}</strong><small>{{ row.region }} · {{ row.grading || '難度未填' }}</small><small v-if="issuesOnly" class="missing-fields">{{ missingRouteFields(row).join(' · ') }}</small></span><span class="badge" :data-status="row.publication_status || 'published'">{{ labels[row.publication_status || 'published'] }}</span><span aria-hidden="true">→</span></button><p v-if="!busy && !visibleRows.length" class="empty">沒有符合條件的路線。可以調整搜尋，或新增一條草稿。</p></div>

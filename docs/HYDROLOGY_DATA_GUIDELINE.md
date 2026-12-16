@@ -9,7 +9,9 @@
 - 測站清單：`src/data/water-stations.json`。
 - 即時值：水利署 WRA 即時 API。
 - 歷史值：PocketBase `water_level_observations`。
-- 收集排程：GitHub Actions 每 3 小時一次，於 UTC 小時的第 17 分執行。
+- 收集排程：Google Cloud Scheduler 觸發 Cloud Run Job，兩者都叫 `collect-water-level`，位於 `project-efa20c51-cfa4-4fc1-a5a` 的 `asia-east1`。沿用 UTC `17 */3 * * *`，台灣時間每天 02、05、08、11、14、17、20、23 時的第 17 分執行。
+- 驗收時先看 Scheduler 是否送達，再看 Cloud Run 執行結果與 PocketBase 最新 `collected_at`、`observed_at`。排程送達不代表已成功寫入。原 GitHub workflow 已停用，僅保留手動備援。切換前先暫停原排程並確認沒有工作正在執行。
+- 更新程式時，以空目錄作為建置來源，僅複製根目錄的 package.json、package-lock.json、scripts/collect-water-level.mjs、scripts/collect-water-level.test.mjs、src/data/water-stations.json（保留相對路徑）及 scripts/water-collector.Dockerfile（改為根目錄 Dockerfile）。將新映像推到台灣 Artifact Registry 的 water-jobs/collector，再更新 Job 的映像。Git push 不會自動更新 Cloud Run。
 - 保留期：90 日。
 
 ### 紐西蘭西岸水位／流量（WCRC）

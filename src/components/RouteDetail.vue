@@ -19,7 +19,7 @@
           <!-- subtitle (NZ routes) -->
           <span v-if="subtitle" class="route-subtitle">{{ subtitle }}</span>
           <!-- grade row -->
-          <div v-if="d.grading" class="grade-row">
+          <div v-if="d.grading || d.type === '野溪溫泉'" class="grade-row">
             <span
               v-if="ropeGrade !== '—'"
               :class="['grade-tag', 'rope', ropeGradeClass]"
@@ -59,7 +59,7 @@
               >{{ gradingStars }}</span
             >
             <span
-              v-if="item.kind === 'canyon'"
+              v-if="item.kind === 'canyon' || d.type === '野溪溫泉'"
               :class="['kind-badge', item.kind]"
               >{{ kindLabel }}</span
             >
@@ -157,6 +157,13 @@
           <h3 class="section-label">
             {{ locale === "en" ? "Quick info" : "快速資訊" }}
           </h3>
+
+          <div v-if="d.type === '野溪溫泉' && (d.spring_characteristics || d.spring_characteristics_en)" class="info-block">
+            <div class="info-key">{{ locale === 'en' ? 'Spring characteristics' : '溫泉特性' }}</div>
+            <div class="info-val" style="white-space: pre-line; overflow-wrap: anywhere">
+              <template v-for="(seg, i) in parseNote(locale === 'en' ? (d.spring_characteristics_en || d.spring_characteristics) : (d.spring_characteristics || d.spring_characteristics_en))" :key="i"><a v-if="seg.isUrl" :href="seg.text" target="_blank" rel="noopener noreferrer" class="note-link">{{ locale === 'en' ? 'Source ↗' : '資料來源 ↗' }}</a><span v-else>{{ seg.text }}</span></template>
+            </div>
+          </div>
 
           <div v-if="d.location_zh || d.location" class="info-block">
             <div class="info-key">
@@ -348,7 +355,7 @@
               locale === "en" ? "Notes" : "附註"
             }}</span>
             <span class="row-value">
-              <template v-for="(seg, i) in parseNote(d.note)" :key="i">
+              <template v-for="(seg, i) in noteSegs" :key="i">
                 <a
                   v-if="seg.isUrl && seg.isYoutube"
                   :href="seg.text"
@@ -420,6 +427,10 @@
             </div>
             <div class="info-val">{{ d.total_time }}</div>
           </div>
+          <div v-if="Number.isFinite(d.total_distance_km) && d.total_distance_km > 0" class="info-block">
+            <div class="info-key">{{ locale === 'en' ? 'Total distance' : '總里程' }}</div>
+            <div class="info-val">{{ d.total_distance_km }} km</div>
+          </div>
           <div v-if="d.first_descent" class="info-block">
             <div class="info-key">
               {{ locale === "en" ? "First Descent" : "首降" }}
@@ -445,14 +456,16 @@
             </div>
             <div class="info-val">{{ d.ab_shuttle }}</div>
           </div>
+          <div v-if="d.parking_gps?.trim()" class="info-block">
+            <div class="info-key">{{ locale === 'en' ? 'Parking location GPS' : '停車點 GPS' }}</div>
+            <a class="info-link coord" :href="mapsUrl(d.parking_gps.trim())" target="_blank" rel="noopener noreferrer">{{ d.parking_gps }} ↗</a>
+          </div>
           <div v-if="d.gps" class="info-block">
             <div class="info-key">
               {{
-                d.gpx_track
-                  ? locale === "en"
-                    ? "Parking GPS"
-                    : "停車點 GPS"
-                  : "GPS"
+                d.type === '野溪溫泉'
+                  ? (locale === 'en' ? 'GPX starting point' : 'GPX 起點')
+                  : (locale === 'en' ? 'Route location GPS' : '路線定位 GPS')
               }}
             </div>
             <a
@@ -537,7 +550,10 @@
             v-if="
               !d.approach_time &&
               !d.total_time &&
+              !(Number.isFinite(d.total_distance_km) && d.total_distance_km > 0) &&
               !d.approach &&
+              !d.parking_gps?.trim() &&
+              !d.gps &&
               !waypoints.length
             "
             class="empty-tab"
@@ -966,7 +982,9 @@ const subtitle = computed(() => {
     : r.subtitle_zh || r.subtitle || "";
 });
 const kindLabel = computed(() =>
-  props.item.kind === "canyon"
+  d.value.type === '野溪溫泉'
+    ? (locale.value === 'en' ? 'Wild hot spring' : '野溪溫泉')
+    : props.item.kind === "canyon"
     ? d.value.type
     : locale.value === "en"
       ? "Canyon"
@@ -1226,7 +1244,10 @@ const maxEle = computed(
       : null),
 );
 
-const noteSegs = computed(() => (d.value.note ? parseNote(d.value.note) : []));
+const noteSegs = computed(() => {
+  const note = locale.value === 'en' ? (d.value.note_en || d.value.note) : (d.value.note || d.value.note_en);
+  return note ? parseNote(note) : [];
+});
 const noteGpxLinks = computed(() =>
   noteSegs.value.filter((s) => s.isUrl && !s.isYoutube).map((s) => s.text),
 );

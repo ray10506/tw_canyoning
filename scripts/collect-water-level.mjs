@@ -19,12 +19,53 @@ export function observation(record, now = Date.now()) {
   return { station_id: record.stationid, observed_at: new Date(time).toISOString(), level_m: level }
 }
 
+class CollectionError extends Error {}
+
+export function errorDetails(error) {
+  // PocketBase wraps transport errors. Never print credentials, URLs or response bodies.
+  const details = new Set()
+  if (error instanceof CollectionError || error.message === 'fetch failed') details.add(error.message)
+  for (let e = error; e; e = e.originalError ?? e.cause) {
+    if (e.status) details.add(`HTTP ${e.status}`)
+    for (const item of [e, ...(e.errors ?? [])]) {
+      if (/^[A-Z][A-Z0-9_]+$/.test(item.code)) details.add(item.code)
+    }
+    if (e.name === 'TimeoutError') details.add('TimeoutError')
+    if (e.originalError === e || e.cause === e) break
+  }
+  return [...details].join(' ') || error.name
+}
+
+export async function fetchObservations() {
+  const start = Date.now()
+  const response = await fetch(source, { signal: AbortSignal.timeout(60_000) })
+  const type = response.headers.get('content-type')?.split(';')[0]
+  console.log(`WRA HTTP ${response.status} ${type} after ${Date.now() - start}ms`)
+  const body = await response.text()
+  if (/^\s*</.test(body)) {
+    const id = body.match(/support ID is:\s*(\d+)/i)?.[1]
+    console.error(/Request Rejected/i.test(body) ? 'WRA Request Rejected' : 'WRA returned HTML', id ? `Support ID ${id}` : '')
+    throw new CollectionError('Unexpected HTML')
+  }
+  if (!response.ok) throw new CollectionError('WRA HTTP error')
+  const records = JSON.parse(body)
+  if (!Array.isArray(records)) throw new CollectionError('Invalid WRA response')
+  const now = Date.now()
+  const rows = records.map(r => observation(r, now)).filter(Boolean)
+  console.log(`WRA: ${rows.length}/${records.length} valid observations`)
+  if (!rows.length) throw new CollectionError('WRA returned no valid observations')
+  return rows
+}
+
+let stage = 'configuration'
 async function main() {
   const { PB_URL, PB_EMAIL, PB_PASSWORD } = process.env
-  if (!PB_URL || !PB_EMAIL || !PB_PASSWORD) throw new Error('PB_URL, PB_EMAIL and PB_PASSWORD are required.')
+  if (!PB_URL || !PB_EMAIL || !PB_PASSWORD) throw new CollectionError('PB_URL, PB_EMAIL and PB_PASSWORD are required.')
   const pb = new PocketBase(PB_URL)
+  stage = 'PocketBase login'
   await pb.collection('_superusers').authWithPassword(PB_EMAIL, PB_PASSWORD)
   if (process.argv.includes('--setup')) {
+    stage = 'PocketBase setup'
     try {
       await pb.collections.getOne(collection)
     } catch (error) {
@@ -42,30 +83,43 @@ async function main() {
       })
     }
   }
-  const response = await fetch(source, { signal: AbortSignal.timeout(60_000) })
-  if (!response.ok) throw new Error(`WRA HTTP ${response.status}`)
-  const records = await response.json()
-  if (!Array.isArray(records)) throw new Error('Invalid WRA response')
+  stage = 'WRA opendata.wra.gov.tw'
+  console.log('PocketBase login OK. Fetching WRA observations.')
+  const rows = await fetchObservations()
   const now = Date.now()
-  const rows = records.map(r => observation(r, now)).filter(Boolean)
-  if (!rows.length) throw new Error('WRA returned no valid observations')
   let inserted = 0
   for (const row of rows) {
+    stage = 'PocketBase lookup'
     const filter = pb.filter('station_id = {:station} && observed_at = {:time}', { station: row.station_id, time: row.observed_at.replace('T', ' ') })
     if ((await pb.collection(collection).getList(1, 1, { filter })).items.length) continue
+    stage = 'PocketBase insert'
     await pb.collection(collection).create({ ...row, collected_at: new Date(now).toISOString() })
     inserted++
   }
+  if (process.argv.includes('--skip-cleanup')) {
+    console.log(`Water levels: ${inserted} inserted, ${rows.length - inserted} unchanged, cleanup skipped.`)
+    return
+  }
+  console.log(`PocketBase: ${inserted} inserted, ${rows.length - inserted} unchanged. Starting 90-day cleanup.`)
+  stage = 'PocketBase cleanup'
   const filter = pb.filter('observed_at < {:cutoff}', { cutoff: new Date(now - 90 * 86400_000).toISOString().replace('T', ' ') })
   let deleted = 0
   while (true) {
-    const { items } = await pb.collection(collection).getList(1, 100, { filter, fields: 'id' })
+    const { items } = await pb.collection(collection).getList(1, 100, { filter, fields: 'id', skipTotal: true })
     if (!items.length) break
-    for (const item of items) { await pb.collection(collection).delete(item.id); deleted++ }
+    for (let i = 0; i < items.length; i += 5) {
+      const batch = items.slice(i, i + 5)
+      await Promise.all(batch.map(item => pb.collection(collection).delete(item.id)))
+      deleted += batch.length
+    }
+    if (deleted % 1000 === 0) console.log(`PocketBase: ${deleted} expired observations removed`)
   }
   console.log(`Water levels: ${inserted} inserted, ${rows.length - inserted} unchanged, ${deleted} expired.`)
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  main().catch(error => { console.error(`Water collection failed: ${error.message}`); process.exitCode = 1 })
+  main().catch(error => {
+    console.error(`Water collection failed [${stage}]: ${errorDetails(error)}`)
+    process.exitCode = 1
+  })
 }

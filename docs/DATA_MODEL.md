@@ -15,7 +15,7 @@
 
 ### `canyon_routes`
 
-台灣正式溪降路線。前端目前只載入 `type = '溪降'` 的紀錄。
+台灣正式路線。前端載入 `type = '溪降'` 或 `type = '野溪溫泉'` 的紀錄，以「溪降／野溪溫泉」分頁區分；搜尋包含兩類。分類依 type，不根據名稱猜測。
 
 | 欄位 | 型別 | 必要性 | 說明 |
 |---|---|---|---|
@@ -24,9 +24,10 @@
 | `name_en` | text | 選填 | 經校對的英文名稱。 |
 | `region` | text | 必填 | `縣市 鄉鎮`，供顯示、搜尋與天氣定位。 |
 | `region_en` | text | 選填 | 對應英文地區。 |
-| `type` | text | 必填 | TW 溪降路線固定為 `溪降`。 |
+| `type` | text | 必填 | `溪降` 或 `野溪溫泉`；既有 `溯溪` 不在這兩個分頁顯示。 |
 | `grading` | text | 必填 | `V# A# I-VI`，有公布星等才附加。 |
 | `gps` | text | 必填 | 已驗證的入溪點。 |
+| `parking_gps` | text | 選填 | 停車點 GPS（WGS84 `latitude, longitude`）；獨立於路線定位與 GPX 起點，未確認時留空，不自動回填。前台行程規劃顯示導航連結。 |
 | `max_drop` | text | 選填 | 最大單一落差，包含 `m`。 |
 | `approach` | text | 選填 | 進場方式。 |
 | `total_time` | text | 選填 | 完整行程時間。 |
@@ -42,7 +43,37 @@
 
 若新增 TW 欄位，必須同步檢查 `src/App.vue` 的 `twFields`，否則資料存在 DB 仍不會傳到 UI。
 
+### `hot_spring`
+
+`total_distance_km` 為選填 number（最小值 0），代表路線全程步行總里程，單位公里，包含小數；未填或 0 不在前台顯示，不代表實際距離為零。馬陵由使用者指定為 6 km，非 GPX 計算值。顯示於行程規劃的全程時間旁。
+
+獨立的野溪溫泉資料表，既有 `name` 為必填。以下新增欄位均為選填 text，沿用 `canyon_routes` 的儲存格式；不改動既有紀錄與存取規則。
+
+| 欄位 | 說明 |
+|---|---|
+| `region` | 中文地區。 |
+| `total_time` | 完整行程時間，含單位。 |
+| `note` | 補充說明。 |
+| `note_en` | 附註英文版，選填 text；英文介面優先顯示，未填時回退中文。 |
+| `gpx_track` | 分段軌跡 JSON 文字，最多 500000 字元。 |
+| `gpx_waypoint` | 航點 JSON 文字，最多 500000 字元；此表使用單數名稱。 |
+| `name_en` | 英文名稱。 |
+| `region_en` | 英文地區。 |
+| `catchment_gps` | 集水區取樣 WGS84 座標，`latitude, longitude`。 |
+| `parking_gps` | 停車點 GPS，選填 text（最多 100 字元），WGS84 `latitude, longitude`；未確認時留空，不以 GPX 起點或溫泉位置代替。 |
+| `spring_characteristics` | 溫泉特性，選填 text，最多 4000 字元；含泉質、露頭調查值、來源網址及查閱日期。快速資訊顯示，資料值不代表即時池溫。 |
+| `spring_gps` | 溫泉位置 GPS，選填 text（最多 100 字元），WGS84 `latitude, longitude`。有效時優先用於地圖標誌；無 GPX 時亦作路線定位，與 `parking_gps` 分開。精英由使用者指定為 `24.0304731, 121.1974966`。 |
+| `spring_characteristics_en` | 溫泉特性英文翻譯，選填 text，最多 4000 字元；英文模式優先顯示，缺少時回退中文。 |
+
+前台讀取此表，透過 `hotSpringRoute` 轉換成共用路線詳情資料：`type` 為野溪溫泉、`gpx_waypoint` 對應前端 `gpx_waypoints`；地圖定位使用合法的 GPX 第一個軌跡點，並非溫泉所在位置。`catchment_gps` 不代表路線入口座標。沒有有效 GPX 起點時，可使用已填寫且格式有效的 `parking_gps` 作為路線入口定位；它仍代表停車點，不代表溫泉位置。兩者皆無有效座標時不顯示在地圖路線清單。
+
+公開 list/view rules 以 ID 白名單管理：馬陵、嘎拉賀、芽丁、栗松及精英；寫入規則不變。金峰及下七股仍未公開，不自動公開整張表。2026-11-13 匯入使用者提供的三份 GPX；嘎拉賀（2023-05-28）及栗松（2020-04-16）經使用者明確同意，例外採用超過三年的紀錄。精英僅以使用者確認的停車點定位，無 GPX。
+
+馬陵溫泉的地圖標誌依使用者指定，使用 `seq = 16` 航點座標（前端 `marker_gps`）；行程資訊的 `gps` 仍為 GPX 起點。指定航點缺漏或無效時回退至起點，其他溫泉不套用此指定。
+
 ### `nz_routes`
+
+目前暫停紐西蘭瀏覽：`src/lib/browse.ts` 的 `NZ_ENABLED = false`，前台不抓取 NZ 路線，隱藏相關分頁、搜尋及水文國家選項和後台國家選項。保留資料及 API；舊 NZ 網址回到台灣瀏覽。野溪溫泉分頁網址為 `?view=hotSpring`。
 
 紐西蘭正式路線。共同欄位沿用 `canyon_routes`，並可包含 `location`、`subtitle`、`character`、分段時間、風險、媒體與 topo 等延伸欄位。完整契約與匯入方式見 [NZ_ROUTE_IMPORT_SOP.md](./NZ_ROUTE_IMPORT_SOP.md)。
 

@@ -92,7 +92,7 @@ api/
 | `CWA_API_KEY` | 氣象署開放資料 API 金鑰 |
 | `RESEND_API_KEY` | Resend Email API 金鑰 |
 
-水位歷史收集 workflow 另使用 GitHub Actions secrets：`PB_URL`、`PB_EMAIL`、`PB_PASSWORD`。
+水位歷史收集由台灣 Cloud Run Job 執行。設定環境變數 `PB_URL`，並從 Secret Manager 的 `water-pb-email`、`water-pb-password` 注入 `PB_EMAIL`、`PB_PASSWORD`。排程帳號只能啟動該工作。原 GitHub Actions 僅供手動備援，使用同名的三個 GitHub secrets。
 
 > **安全規則**：credentials 只能從環境變數讀取，絕對不寫死在程式碼裡。
 > PocketBase 生產位址：`https://raych-pocketbase.fly.dev`

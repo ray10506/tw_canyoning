@@ -97,7 +97,7 @@ function measure(value: number | null, unit: string, integer = false) {
 .forecast { color: var(--text, #e0e0e0); }
 .forecast-head {
   display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
-  padding: 10px 6px 14px; border-bottom: 1px solid var(--line, #2a2a4a);
+  padding: 10px 20px 14px; border-bottom: 1px solid var(--line, #2a2a4a);
 }
 .forecast-head h3 { margin: 0; color: var(--text, #e0e0e0); font-size: 18px; line-height: 1.3; }
 .forecast-head p { margin: 3px 0 0; color: var(--muted, #9898b8); font-size: 12px; }
@@ -106,10 +106,10 @@ function measure(value: number | null, unit: string, integer = false) {
   color: var(--cyan2, #91a8ff); font-size: 12px; text-decoration: none;
 }
 .forecast-detail:hover, .forecast-detail:focus-visible { background: var(--bg3, #252545); outline: none; }
-.forecast-list { padding: 0 6px; }
+.forecast-list { padding: 0 20px; }
 .forecast-day {
   display: grid; grid-template-columns: 82px minmax(90px, 1fr) minmax(142px, auto);
-  align-items: center; gap: 10px; min-height: 72px; padding: 10px 6px;
+  align-items: center; gap: 10px; min-height: 72px; padding: 10px 0;
   border-bottom: 1px solid var(--line, #2a2a4a);
 }
 .forecast-day time { color: var(--cyan2, #91a8ff); font: 600 11px var(--mono, monospace); }
@@ -119,8 +119,8 @@ function measure(value: number | null, unit: string, integer = false) {
 .forecast-metrics { display: grid; grid-template-columns: repeat(2, minmax(64px, 1fr)); gap: 8px; margin: 0; }
 .forecast-metrics dt { padding: 0; color: var(--dim, #7878a8); font-size: 10px; }
 .forecast-metrics dd { margin: 2px 0 0; color: var(--text, #e0e0e0); font: 600 11px var(--mono, monospace); white-space: nowrap; }
-.forecast-note { margin: 14px 6px 0; color: var(--muted, #9898b8); font-size: 11px; line-height: 1.55; }
-.forecast-source { margin: 8px 6px 0; color: var(--dim, #7878a8); font-size: 10.5px; }
+.forecast-note { margin: 14px 20px 0; color: var(--muted, #9898b8); font-size: 11px; line-height: 1.55; }
+.forecast-source { margin: 8px 20px 0; color: var(--dim, #7878a8); font-size: 10.5px; }
 .forecast-source a { color: var(--cyan, #6c8ef5); text-decoration: none; }
 .forecast-source a:hover { text-decoration: underline; }
 .forecast-state { padding: 32px 20px; text-align: center; color: var(--muted, #9898b8); font-size: 12px; }
@@ -132,7 +132,7 @@ function measure(value: number | null, unit: string, integer = false) {
 .forecast-state button:focus-visible { outline: 2px solid var(--cyan2, #91a8ff); outline-offset: 2px; }
 
 @media (max-width: 420px) {
-  .forecast-day { grid-template-columns: 76px minmax(78px, 1fr) minmax(126px, auto); gap: 6px; padding-inline: 2px; }
-  .forecast-metrics { gap: 4px; }
+  .forecast-day { grid-template-columns: 64px minmax(0, 1fr) minmax(110px, auto); gap: 6px; }
+  .forecast-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
 }
 </style>

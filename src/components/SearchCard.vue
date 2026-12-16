@@ -5,7 +5,7 @@
       <button class="close-btn" :aria-label="locale === 'en' ? 'Close' : '關閉'" @click="$emit('close')">✕</button>
     </div>
 
-    <div class="scope-row country-row" role="group" :aria-label="tr('搜尋國家', 'Search country')">
+    <div v-if="NZ_ENABLED" class="scope-row country-row" role="group" :aria-label="tr('搜尋國家', 'Search country')">
       <button class="scope-btn" :class="{ active: country === 'tw' }" :aria-pressed="country === 'tw'" @click="emit('changeCountry', 'tw')">{{ tr('台灣', 'Taiwan') }}</button>
       <button class="scope-btn" :class="{ active: country === 'nz' }" :aria-pressed="country === 'nz'" @click="emit('changeCountry', 'nz')">{{ tr('紐西蘭', 'New Zealand') }}</button>
     </div>
@@ -114,10 +114,11 @@
 </template>
 
 <script setup lang="ts">
+import { NZ_ENABLED } from "../lib/browse"
 import { ref, nextTick, onMounted, computed } from 'vue'
 import { locale, localeRegion, t as tr } from '../lib/locale'
 
-type SearchType = 'route' | 'water' | 'rainfall'
+type SearchType = 'route' | 'hotSpring' | 'water' | 'rainfall'
 type SearchSuggestion = {
   kind: SearchType
   id: string
@@ -174,12 +175,13 @@ const tOptions = ['I','II','III','IV','V','VI']
 
 const scopes = [
   { value: 'all' as const, zh: '全部', en: 'All' },
-  { value: 'route' as const, zh: '路線', en: 'Routes' },
+  { value: 'route' as const, zh: '溪降', en: 'Canyons' },
+  { value: 'hotSpring' as const, zh: '野溪溫泉', en: 'Hot springs' },
   { value: 'water' as const, zh: '水位站', en: 'Water' },
   { value: 'rainfall' as const, zh: '雨量站', en: 'Rain' },
 ]
 
-const allSelected = computed(() => searchTypes.value.length === 3)
+const allSelected = computed(() => searchTypes.value.length === 4)
 const hasRouteScope = computed(() => searchTypes.value.includes('route'))
 
 function isScopeActive(scope: SearchScope) {
@@ -188,7 +190,7 @@ function isScopeActive(scope: SearchScope) {
 
 function toggleScope(scope: SearchScope) {
   if (scope === 'all') {
-    searchTypes.value = ['route', 'water', 'rainfall']
+    searchTypes.value = ['route', 'hotSpring', 'water', 'rainfall']
     return
   }
   if (allSelected.value) {
@@ -207,6 +209,7 @@ const searchPlaceholder = computed(() => {
   if (searchTypes.value.length > 1) return locale.value === 'en' ? 'Search selected categories...' : '搜尋所選範圍...'
   const scope = searchTypes.value[0]
   if (scope === 'route') return locale.value === 'en' ? 'Route, canyon or place...' : '搜尋路線、溪名或地名...'
+  if (scope === 'hotSpring') return locale.value === 'en' ? 'Hot spring or place...' : '搜尋野溪溫泉或地名...'
   if (scope === 'water') return locale.value === 'en' ? 'Water station, river or ID...' : '搜尋水位站、溪名或站號...'
   return locale.value === 'en' ? 'Rainfall station, place or ID...' : '搜尋雨量站、地名或站號...'
 })
@@ -347,7 +350,7 @@ const searchPlaceholder = computed(() => {
 
 .scope-row {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4px;
 }
 .country-row { grid-template-columns: 1fr 1fr; }
