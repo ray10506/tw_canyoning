@@ -428,8 +428,12 @@
             <div class="info-val">{{ d.total_time }}</div>
           </div>
           <div v-if="Number.isFinite(d.total_distance_km) && d.total_distance_km > 0" class="info-block">
-            <div class="info-key">{{ locale === 'en' ? 'Total distance' : '總里程' }}</div>
+            <div class="info-key">{{ d.distance_basis === 'selected_track_one_way' ? (locale === 'en' ? 'One-way track distance' : '單程軌跡里程') : (locale === 'en' ? 'Total distance' : '總里程') }}</div>
             <div class="info-val">{{ d.total_distance_km }} km</div>
+          </div>
+          <div v-if="d.route_metrics?.scope" class="info-block">
+            <div class="info-key">{{ locale === 'en' ? 'Track coverage' : '軌跡範圍' }}</div>
+            <div class="info-val">{{ d.route_metrics.scope === 'existing_pb_track_scope_not_changed' ? (locale === 'en' ? 'Original recorded track' : '既有實錄軌跡') : d.route_metrics.scope }}</div>
           </div>
           <div v-if="d.first_descent" class="info-block">
             <div class="info-key">
@@ -1248,9 +1252,14 @@ const noteSegs = computed(() => {
   const note = locale.value === 'en' ? (d.value.note_en || d.value.note) : (d.value.note || d.value.note_en);
   return note ? parseNote(note) : [];
 });
-const noteGpxLinks = computed(() =>
-  noteSegs.value.filter((s) => s.isUrl && !s.isYoutube).map((s) => s.text),
-);
+const noteGpxLinks = computed(() => {
+  if (d.value.gpx_track) return [];
+  if (typeof d.value.gpx_source_url === 'string' && /^https?:\/\//i.test(d.value.gpx_source_url))
+    return [d.value.gpx_source_url];
+  return noteSegs.value
+    .filter((s) => s.isUrl && !s.isYoutube && /(?:\.gpx(?:[?#]|$)|act=gpx_detail|drive\.google\.com\/file\/)/i.test(s.text))
+    .map((s) => s.text).slice(0, 1);
+});
 const noteHasVideo = computed(() =>
   noteSegs.value.some((s) => s.isUrl && s.isYoutube),
 );
@@ -1275,10 +1284,19 @@ const elevationData = computed(() => {
     const maxEle = Math.max(...eles);
     let gain = 0,
       loss = 0;
-    for (let i = 1; i < eles.length; i++) {
-      const diff = eles[i] - eles[i - 1];
-      if (diff > 3) gain += diff;
-      else if (diff < -3) loss += Math.abs(diff);
+    for (const segment of (isSegmented ? parsed : [parsed])) {
+      for (let i = 1; i < segment.length; i++) {
+        const prev = segment[i - 1][2], next = segment[i][2];
+        if (!Number.isFinite(prev) || !Number.isFinite(next)) continue;
+        const diff = next - prev;
+        if (diff > 3) gain += diff;
+        else if (diff < -3) loss += Math.abs(diff);
+      }
+    }
+    const metrics = d.value.route_metrics;
+    if (metrics && Number.isFinite(metrics.ascent_m) && Number.isFinite(metrics.descent_m)) {
+      gain = metrics.ascent_m;
+      loss = metrics.descent_m;
     }
     return {
       eles,

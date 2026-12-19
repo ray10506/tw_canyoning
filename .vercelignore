@@ -14,4 +14,6 @@ pb_data/
 node_modules/
 dist/
 logs/
+scripts/.hot-spring-cache/
+docs/research/
 *.log
