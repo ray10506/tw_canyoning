@@ -423,12 +423,12 @@
           </div>
           <div v-if="d.total_time" class="info-block">
             <div class="info-key">
-              {{ locale === "en" ? "Total" : "全程時間" }}
+              {{ locale === "en" ? "Trip time" : "行程時間" }}
             </div>
             <div class="info-val">{{ d.total_time }}</div>
           </div>
           <div v-if="Number.isFinite(d.total_distance_km) && d.total_distance_km > 0" class="info-block">
-            <div class="info-key">{{ d.distance_basis === 'selected_track_one_way' ? (locale === 'en' ? 'One-way track distance' : '單程軌跡里程') : (locale === 'en' ? 'Total distance' : '總里程') }}</div>
+            <div class="info-key">{{ ['selected_track_one_way', 'source_report_one_way'].includes(d.distance_basis) ? (locale === 'en' ? 'One-way distance' : '單程里程') : (locale === 'en' ? 'Total distance' : '總里程') }}</div>
             <div class="info-val">{{ d.total_distance_km }} km</div>
           </div>
           <div v-if="d.route_metrics?.scope" class="info-block">
