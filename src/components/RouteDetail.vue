@@ -380,6 +380,7 @@
                 <span class="ele-down">↓ {{ elevationData.loss }}m</span>
               </div>
             </div>
+            <p v-if="d.type === '野溪溫泉'" class="info-sub">{{ locale === 'en' ? 'Recorded GPS altitude; elevation gain and loss are estimates.' : '依 GPX 記錄高度繪製；累積爬升、下降為估算值。' }}</p>
             <div class="ele-chart-wrap">
               <div class="ele-y-labels">
                 <span>{{ elevationData.maxEle }}m</span>
@@ -400,6 +401,17 @@
                 />
               </svg>
             </div>
+          </div>
+          <div v-else-if="reportedElevation" class="elevation-section">
+            <div class="ele-header">
+              <span class="ele-title">{{ locale === 'en' ? 'Reported elevation change' : '來源紀錄的海拔變化' }}</span>
+              <div class="ele-stats">
+                <span v-if="Number.isFinite(reportedElevation.ascent_m)" class="ele-up">↑ {{ reportedElevation.ascent_m }}m</span>
+                <span v-if="Number.isFinite(reportedElevation.descent_m)" class="ele-down">↓ {{ reportedElevation.descent_m }}m</span>
+              </div>
+            </div>
+            <div v-if="Number.isFinite(reportedElevation.elevation_range_m)" class="info-sub">{{ locale === 'en' ? 'Elevation range' : '最高與最低高差' }} {{ reportedElevation.elevation_range_m }}m</div>
+            <p class="info-sub">{{ locale === 'en' ? 'Source-reported values. No verified GPX is available to draw a profile.' : '數值由來源頁提供；尚無可核對的 GPX，未繪製高度曲線。' }}</p>
           </div>
         </template>
 
@@ -428,12 +440,16 @@
             <div class="info-val">{{ d.total_time }}</div>
           </div>
           <div v-if="Number.isFinite(d.total_distance_km) && d.total_distance_km > 0" class="info-block">
-            <div class="info-key">{{ ['selected_track_one_way', 'source_report_one_way'].includes(d.distance_basis) ? (locale === 'en' ? 'One-way distance' : '單程里程') : (locale === 'en' ? 'Total distance' : '總里程') }}</div>
+            <div class="info-key">{{ distanceLabel }}</div>
             <div class="info-val">{{ d.total_distance_km }} km</div>
           </div>
           <div v-if="d.route_metrics?.scope" class="info-block">
-            <div class="info-key">{{ locale === 'en' ? 'Track coverage' : '軌跡範圍' }}</div>
+            <div class="info-key">{{ locale === 'en' ? 'Route coverage' : '路線資料範圍' }}</div>
             <div class="info-val">{{ d.route_metrics.scope === 'existing_pb_track_scope_not_changed' ? (locale === 'en' ? 'Original recorded track' : '既有實錄軌跡') : d.route_metrics.scope }}</div>
+          </div>
+          <div v-if="d.route_metrics?.source_url" class="info-block">
+            <div class="info-key">{{ locale === 'en' ? 'Route source' : '路線資料來源' }}</div>
+            <a class="info-link" :href="safeUrl(d.route_metrics.source_url)" target="_blank" rel="noopener noreferrer">{{ locale === 'en' ? 'Read the original record' : '查看原始紀錄' }} ↗</a>
           </div>
           <div v-if="d.first_descent" class="info-block">
             <div class="info-key">
@@ -463,6 +479,7 @@
           <div v-if="d.parking_gps?.trim()" class="info-block">
             <div class="info-key">{{ locale === 'en' ? 'Parking location GPS' : '停車點 GPS' }}</div>
             <a class="info-link coord" :href="mapsUrl(d.parking_gps.trim())" target="_blank" rel="noopener noreferrer">{{ d.parking_gps }} ↗</a>
+            <div v-if="d.route_metrics?.parking_scope" class="info-sub">{{ d.route_metrics.parking_scope }}</div>
           </div>
           <div v-if="d.gps" class="info-block">
             <div class="info-key">
@@ -769,6 +786,22 @@ watch(
 );
 
 const d = computed(() => props.item.data);
+const distanceLabel = computed(() => {
+  const basis = d.value.distance_basis || '';
+  if (['selected_track_one_way', 'source_report_one_way'].includes(basis))
+    return locale.value === 'en' ? 'One-way distance' : '單程里程';
+  if (basis === 'source_report_round_trip')
+    return locale.value === 'en' ? 'Round-trip distance' : '往返里程';
+  if (d.value.type === '野溪溫泉' && basis.includes('unconfirmed'))
+    return locale.value === 'en' ? 'Recorded distance (coverage unconfirmed)' : '紀錄里程（範圍待核對）';
+  return locale.value === 'en' ? 'Total distance' : '總里程';
+});
+const reportedElevation = computed(() => {
+  const metrics = d.value.route_metrics;
+  return metrics?.method === 'source_reported_not_recomputed' &&
+    [metrics.ascent_m, metrics.descent_m, metrics.elevation_range_m].some(Number.isFinite)
+    ? metrics : null;
+});
 
 const waterReading = ref<number | null | undefined>(undefined);
 const rainfallReading = ref<RainfallData | null | undefined>(undefined);

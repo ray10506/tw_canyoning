@@ -11,6 +11,7 @@ node_modules
 dist
 dist-ssr
 *.local
+scripts/.hot-spring-cache/
 
 pb_data
 .claude/settings.local.json
