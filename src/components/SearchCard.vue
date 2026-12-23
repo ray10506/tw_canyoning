@@ -114,7 +114,7 @@
 </template>
 
 <script setup lang="ts">
-import { NZ_ENABLED } from "../lib/browse"
+import { NZ_ENABLED, searchTypesFor } from "../lib/browse"
 import { ref, nextTick, onMounted, computed } from 'vue'
 import { locale, localeRegion, t as tr } from '../lib/locale'
 
@@ -126,7 +126,7 @@ type SearchSuggestion = {
   location: string
 }
 
-defineProps<{
+const props = defineProps<{
   country: 'tw' | 'nz'
   selectedRegion: string[]
   suggestions: SearchSuggestion[]
@@ -173,7 +173,7 @@ const vOptions = ['V1','V2','V3','V4','V5','V6','V7']
 const aOptions = ['A1','A2','A3','A4','A5','A6','A7']
 const tOptions = ['I','II','III','IV','V','VI']
 
-const scopes = [
+const scopeOptions = [
   { value: 'all' as const, zh: '全部', en: 'All' },
   { value: 'route' as const, zh: '溪降', en: 'Canyons' },
   { value: 'hotSpring' as const, zh: '野溪溫泉', en: 'Hot springs' },
@@ -181,7 +181,9 @@ const scopes = [
   { value: 'rainfall' as const, zh: '雨量站', en: 'Rain' },
 ]
 
-const allSelected = computed(() => searchTypes.value.length === 4)
+const availableTypes = computed<readonly SearchType[]>(() => searchTypesFor(props.country))
+const scopes = computed(() => scopeOptions.filter(s => s.value === 'all' || availableTypes.value.includes(s.value)))
+const allSelected = computed(() => availableTypes.value.every(type => searchTypes.value.includes(type)))
 const hasRouteScope = computed(() => searchTypes.value.includes('route'))
 
 function isScopeActive(scope: SearchScope) {
@@ -190,7 +192,7 @@ function isScopeActive(scope: SearchScope) {
 
 function toggleScope(scope: SearchScope) {
   if (scope === 'all') {
-    searchTypes.value = ['route', 'hotSpring', 'water', 'rainfall']
+    searchTypes.value = [...availableTypes.value]
     return
   }
   if (allSelected.value) {
@@ -354,6 +356,7 @@ const searchPlaceholder = computed(() => {
   gap: 4px;
 }
 .country-row { grid-template-columns: 1fr 1fr; }
+.scope-row:has(> :nth-child(4):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .country-row .scope-btn { min-height: 44px; }
 .advanced-search { color: var(--color-text); }
 .advanced-search summary { min-height: 44px; align-content: center; cursor: pointer; font-size: 0.875rem; }

@@ -270,7 +270,7 @@ import { pb } from "./lib/pb";
 import { fetchElevation } from "./lib/elevation";
 import { hotSpringRoute } from "./lib/hotSpring";
 import { routeGpx } from "./lib/routeGpx";
-import { NZ_ENABLED, matchesBrowseType } from "./lib/browse";
+import { NZ_ENABLED, matchesBrowseType, searchTypesFor } from "./lib/browse";
 import { fetchAllWaterLevels, waterTone, nzWaterStations, type WaterStation, type WaterTone } from "./lib/waterLevel";
 import { haversineKm } from "./lib/geo";
 import { useResizableWidth } from "./lib/useResizableWidth";
@@ -341,6 +341,11 @@ function openSearch() {
 function changeSearchCountry(country: 'tw' | 'nz') {
   if (!NZ_ENABLED) country = 'tw';
   if (country === hydrologyCountry.value) return;
+  const previous = searchTypesFor(hydrologyCountry.value)
+  const next = searchTypesFor(country)
+  const selected = next.filter(type => searchTypes.value.includes(type))
+  searchTypes.value = previous.every(type => searchTypes.value.includes(type))
+    ? [...next] : selected.length ? selected : ['route']
   hydrologyCountry.value = country;
   selectedRegion.value = [];
   routeFilter.value = { v: '', a: '', t: '', drop: '' };
@@ -980,7 +985,7 @@ onMounted(async () => {
   hydrologyCountry.value = NZ_ENABLED && (view === 'nz' || ((view === 'hydrology' || view === 'search') && sp.get('country') === 'nz')) ? 'nz' : 'tw';
   if (sp.get("q")) searchQuery.value = sp.get("q")!;
   if (sp.get("type")) {
-    const valid: SearchType[] = ["route", "hotSpring", "water", "rainfall"];
+    const valid: SearchType[] = [...searchTypesFor(hydrologyCountry.value)];
     const parsed = sp.get("type")!.split(",").filter(t => valid.includes(t as SearchType)) as SearchType[];
     if (parsed.length) searchTypes.value = parsed;
   }

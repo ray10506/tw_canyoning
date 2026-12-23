@@ -19,6 +19,7 @@ const response = () => ({
   headers: {},
   status(code) { this.code = code; return this },
   setHeader(key, value) { this.headers[key] = value },
+  end() {},
   json(body) { this.body = body; return this },
 })
 async function run(query = {}, method = 'GET') {
@@ -31,7 +32,7 @@ try {
   globalThis.fetch = async input => {
     calls++
     url = new URL(input)
-    return { ok: true, json: async () => data, text: async () => liveHtml() }
+    return url.pathname.includes('map_river_level') ? new Response(liveHtml()) : Response.json(data)
   }
   const values = [0, -0.186, '1.25', null, '', ' ', false, [], {}, 'invalid', 'Infinity']
   data = { riversdata: values.map((y, index) => ({ x: x + index * 60000, y, name: 'River Level' })) }
@@ -71,7 +72,7 @@ try {
   assert.equal((await run({ stationId: stations.find(s => !s.hasFlow).id, metric: 'flow' })).code, 404)
   assert.equal((await run({}, 'POST')).code, 405)
   assert.equal(calls, before)
-  globalThis.fetch = async () => ({ ok: false, status: 503 })
+  globalThis.fetch = async () => new Response(null, { status: 503 })
   assert.equal((await run()).code, 502)
 
   // Rainfall regression: null, blank and invalid readings must not count as dry days.
@@ -80,7 +81,7 @@ try {
     const raindata = [8.5, 0, null, '', 'bad', 'Infinity', false].map((y, i) => ({
       x: Date.parse(`${start}T12:00:00+12:00`) + i * 86400000, y,
     }))
-    return { ok: true, text: async () => `var data = ${JSON.stringify({ raindata })};` }
+    return new Response(`var data = ${JSON.stringify({ raindata })};`)
   }
   const rain = response()
   await rainfallHistory({ query: { stationId: 'Haast Rv @ Roaring Billy', days: '7' } }, rain)
@@ -90,12 +91,12 @@ try {
   // Live rainfall: expose the observation instant for staleness checks; outages are a generic 502, never a pass-through 404.
   const rainLive = (await import('../../../../api/nz/rainfall/[stationId].js')).default
   const rainQuery = { query: { stationId: 'Haast Rv @ Roaring Billy' } }
-  globalThis.fetch = async () => ({ ok: true, text: async () => "var myLatlng1 = 0; <h3>Haast</h3> site=Haast%20Rv%20@%20Roaring%20Billy&name=H <strong>24 Hours: </strong></td><td>12.5mm</td><strong>Last Sample: </strong></td><td>29-09-2026 2:00am</td>" })
+  globalThis.fetch = async () => new Response("var myLatlng1 = 0; <h3>Haast</h3> site=Haast%20Rv%20@%20Roaring%20Billy&name=H <strong>24 Hours: </strong></td><td>12.5mm</td><strong>Last Sample: </strong></td><td>29-09-2026 2:00am</td>")
   const live = response()
   await rainLive(rainQuery, live)
   assert.equal(live.body.past24hr, 12.5)
   assert.equal(live.body.observedAt, '2026-09-28T13:00:00.000Z')
-  globalThis.fetch = async () => ({ ok: false, status: 404 })
+  globalThis.fetch = async () => new Response(null, { status: 404 })
   const down = response()
   await rainLive(rainQuery, down)
   assert.equal(down.code, 502)

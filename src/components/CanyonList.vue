@@ -9,7 +9,7 @@
       </button>
     </div>
 
-    <div :class="['browse-switch', { 'has-search': browseMode === 'search' }]" role="group" :aria-label="locale === 'en' ? 'Browse content' : '瀏覽內容'">
+    <div class="browse-switch" role="group" :aria-label="locale === 'en' ? 'Browse content' : '瀏覽內容'">
       <button
         :class="['browse-btn', { active: browseMode === 'route' }]"
         :aria-pressed="browseMode === 'route'"
@@ -18,6 +18,7 @@
       <button :class="['browse-btn', { active: browseMode === 'hotSpring' }]" :aria-pressed="browseMode === 'hotSpring'" @click="emit('changeBrowseMode', 'hotSpring')">{{ locale === 'en' ? 'Hot springs' : '野溪溫泉' }}</button>
       <button
         v-if="NZ_ENABLED"
+        :aria-label="locale === 'en' ? 'New Zealand canyons' : '紐西蘭溪降'"
         :class="['browse-btn', { active: browseMode === 'nz' }]"
         :aria-pressed="browseMode === 'nz'"
         @click="emit('changeBrowseMode', 'nz')"
@@ -356,7 +357,8 @@ function starsPart(grading: string): string {
 
 .browse-switch {
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
+  grid-auto-flow: column;
+  grid-auto-columns: auto;
   gap: 4px;
   margin: 8px 16px 4px;
   padding: 3px;
@@ -714,9 +716,7 @@ function starsPart(grading: string): string {
   cursor: pointer;
 }
 
-.browse-switch.has-search {
-  grid-template-columns: repeat(4, 1fr);
-}
+.browse-switch .browse-btn { min-width: 0; padding-inline: 3px; }
 
 .route-item:focus-visible { outline: 2px solid #6c8ef5; outline-offset: 2px; }
 

@@ -73,7 +73,7 @@
 
 ### `nz_routes`
 
-目前暫停紐西蘭瀏覽：`src/lib/browse.ts` 的 `NZ_ENABLED = false`，前台不抓取 NZ 路線，隱藏相關分頁、搜尋及水文國家選項和後台國家選項。保留資料及 API；舊 NZ 網址回到台灣瀏覽。野溪溫泉分頁網址為 `?view=hotSpring`。
+預設瀏覽台灣溪降。`src/lib/browse.ts` 的 `NZ_ENABLED` 控制紐西蘭路線、搜尋、水文和後台國家選項。紐西蘭分頁網址為 `?view=nz`，台灣限定的野溪溫泉分頁為 `?view=hotSpring`。
 
 紐西蘭正式路線。共同欄位沿用 `canyon_routes`，並可包含 `location`、`subtitle`、`character`、分段時間、風險、媒體與 topo 等延伸欄位。完整契約與匯入方式見 [NZ_ROUTE_IMPORT_SOP.md](./NZ_ROUTE_IMPORT_SOP.md)。
 
