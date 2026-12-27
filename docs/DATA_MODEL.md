@@ -34,6 +34,7 @@
 | `deep_pool` | text | 選填 | `有`、`無`或`不確定`。 |
 | `ab_shuttle` | text | 選填 | 接駁方式或`不需要`。 |
 | `note` | text | 選填 | 補充、來源與外部連結。 |
+| `shuttle_info` | json | 選填 | 接駁資訊 `{ "driver": text, "phone": text, "price": number（新台幣）, "capacity": number（人） }`，各鍵皆可省略；使用者同意公開的接駁業者聯絡方式。前台顯示於進場路線，電話為 `tel:` 連結。後台編輯尚未支援。 |
 | `gpx_track` | text/JSON | 選填 | 分段後的路線軌跡。 |
 | `gpx_waypoints` | text/JSON | 選填 | 導航點。 |
 | `elevation` | number | 衍生 | 公尺，不附單位。 |
@@ -45,7 +46,7 @@
 
 ### `hot_spring`
 
-`total_distance_km` 為選填 number（最小值 0），代表路線全程步行總里程，單位公里，包含小數；未填或 0 不在前台顯示，不代表實際距離為零。馬陵由使用者指定為 6 km，非 GPX 計算值。顯示於行程規劃的全程時間旁。
+`total_distance_km` 為選填 number（最小值 0），代表路線全程步行總里程，單位公里，包含小數；未填或 0 不在前台顯示，不代表實際距離為零。一律為來回里程（使用者指定）。馬陵 12（GPX 單程 5.99 km，終點即溫泉）、嘎拉賀 3、芽丁 6.4（含停車點至下切點約 0.5 km 林道）、栗松 2.9 為 GPX 平面距離換算；精英無 GPX，以停車點至溫泉直線約 75 m 來回計 0.15。寫入腳本為 `scripts/update-hot-spring-info.mjs`。顯示於行程規劃的全程時間旁。
 
 獨立的野溪溫泉資料表，既有 `name` 為必填。以下新增欄位均為選填 text，沿用 `canyon_routes` 的儲存格式；不改動既有紀錄與存取規則。
 

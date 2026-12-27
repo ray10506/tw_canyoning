@@ -476,6 +476,15 @@
             </div>
             <div class="info-val">{{ d.ab_shuttle }}</div>
           </div>
+          <div v-if="d.shuttle_info?.driver || d.shuttle_info?.phone" class="info-block">
+            <div class="info-key">{{ locale === 'en' ? 'Shuttle contact' : '接駁資訊' }}</div>
+            <div class="info-val">
+              <div v-if="d.shuttle_info.driver">{{ locale === 'en' ? 'Driver' : '司機' }}：{{ d.shuttle_info.driver }}</div>
+              <div v-if="d.shuttle_info.phone">{{ locale === 'en' ? 'Phone' : '電話' }}：<a class="info-link" :href="`tel:${d.shuttle_info.phone}`">{{ d.shuttle_info.phone }}</a></div>
+              <div v-if="d.shuttle_info.price">{{ locale === 'en' ? 'Fee' : '費用' }}：NT${{ d.shuttle_info.price.toLocaleString() }}</div>
+              <div v-if="d.shuttle_info.capacity">{{ locale === 'en' ? 'Seats' : '人數' }}：{{ d.shuttle_info.capacity }} {{ locale === 'en' ? 'people' : '人' }}</div>
+            </div>
+          </div>
           <div v-if="d.parking_gps?.trim()" class="info-block">
             <div class="info-key">{{ locale === 'en' ? 'Parking location GPS' : '停車點 GPS' }}</div>
             <a class="info-link coord" :href="mapsUrl(d.parking_gps.trim())" target="_blank" rel="noopener noreferrer">{{ d.parking_gps }} ↗</a>
