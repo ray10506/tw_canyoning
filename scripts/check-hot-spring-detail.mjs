@@ -24,6 +24,10 @@ try {
   const unknown = await render({ route_metrics: { method: 'source_reported_not_recomputed', ascent_m: null, descent_m: null } })
   assert.doesNotMatch(unknown, /class="ele-svg"/)
   assert.doesNotMatch(unknown, /↑ 0m/)
+  const drop = await render({ route_metrics: { reported_vertical_drop_m: 60 } })
+  assert.match(drop, /來源記載公路至溪床落差（非累積下降） 60m/)
+  assert.doesNotMatch(drop, /class="ele-svg"/)
+  assert.doesNotMatch(drop, /↓ 60m/)
   console.log('Hot spring detail renders track profiles, source-only metrics and missing elevations correctly.')
 } finally {
   await server.close()

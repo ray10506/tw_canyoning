@@ -411,6 +411,7 @@
               </div>
             </div>
             <div v-if="Number.isFinite(reportedElevation.elevation_range_m)" class="info-sub">{{ locale === 'en' ? 'Elevation range' : '最高與最低高差' }} {{ reportedElevation.elevation_range_m }}m</div>
+            <div v-if="Number.isFinite(reportedElevation.reported_vertical_drop_m)" class="info-sub">{{ locale === 'en' ? 'Reported road-to-stream drop (not cumulative descent)' : '來源記載公路至溪床落差（非累積下降）' }} {{ reportedElevation.reported_vertical_drop_m }}m</div>
             <p class="info-sub">{{ locale === 'en' ? 'Source-reported values. No verified GPX is available to draw a profile.' : '數值由來源頁提供；尚無可核對的 GPX，未繪製高度曲線。' }}</p>
           </div>
         </template>
@@ -807,8 +808,9 @@ const distanceLabel = computed(() => {
 });
 const reportedElevation = computed(() => {
   const metrics = d.value.route_metrics;
-  return metrics?.method === 'source_reported_not_recomputed' &&
-    [metrics.ascent_m, metrics.descent_m, metrics.elevation_range_m].some(Number.isFinite)
+  return metrics && ((metrics.method === 'source_reported_not_recomputed' &&
+    [metrics.ascent_m, metrics.descent_m, metrics.elevation_range_m].some(Number.isFinite)) ||
+    Number.isFinite(metrics.reported_vertical_drop_m))
     ? metrics : null;
 });
 
