@@ -17,7 +17,6 @@
       >{{ locale === 'en' ? 'Canyons' : '溪降' }}</button>
       <button :class="['browse-btn', { active: browseMode === 'hotSpring' }]" :aria-pressed="browseMode === 'hotSpring'" @click="emit('changeBrowseMode', 'hotSpring')">{{ locale === 'en' ? 'Hot springs' : '野溪溫泉' }}</button>
       <button
-        v-if="NZ_ENABLED"
         :aria-label="locale === 'en' ? 'New Zealand canyons' : '紐西蘭溪降'"
         :class="['browse-btn', { active: browseMode === 'nz' }]"
         :aria-pressed="browseMode === 'nz'"
@@ -132,7 +131,7 @@
 
     <!-- Hydrology browser / confirmed search results -->
     <template v-else>
-      <div v-if="NZ_ENABLED && browseMode === 'hydrology'" class="hydrology-country" role="group" :aria-label="locale === 'en' ? 'Hydrology country' : '水文國家'">
+      <div v-if="browseMode === 'hydrology'" class="hydrology-country" role="group" :aria-label="locale === 'en' ? 'Hydrology country' : '水文國家'">
         <button class="browse-btn" :class="{ active: hydrologyCountry === 'tw' }" :aria-pressed="hydrologyCountry === 'tw'" @click="emit('changeHydrologyCountry', 'tw')">{{ locale === 'en' ? 'Taiwan' : '台灣' }}</button>
         <button class="browse-btn" :class="{ active: hydrologyCountry === 'nz' }" :aria-pressed="hydrologyCountry === 'nz'" @click="emit('changeHydrologyCountry', 'nz')">{{ locale === 'en' ? 'New Zealand' : '紐西蘭' }}</button>
       </div>
@@ -222,7 +221,6 @@
 </template>
 
 <script setup lang="ts">
-import { NZ_ENABLED } from "../lib/browse"
 import { ref, watch, nextTick, computed } from 'vue'
 import { vGradeClass } from '../lib/grade'
 import DifficultyGuide from './DifficultyGuide.vue'

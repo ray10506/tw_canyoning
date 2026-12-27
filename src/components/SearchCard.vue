@@ -5,7 +5,7 @@
       <button class="close-btn" :aria-label="locale === 'en' ? 'Close' : '關閉'" @click="$emit('close')">✕</button>
     </div>
 
-    <div v-if="NZ_ENABLED" class="scope-row country-row" role="group" :aria-label="tr('搜尋國家', 'Search country')">
+    <div class="scope-row country-row" role="group" :aria-label="tr('搜尋國家', 'Search country')">
       <button class="scope-btn" :class="{ active: country === 'tw' }" :aria-pressed="country === 'tw'" @click="emit('changeCountry', 'tw')">{{ tr('台灣', 'Taiwan') }}</button>
       <button class="scope-btn" :class="{ active: country === 'nz' }" :aria-pressed="country === 'nz'" @click="emit('changeCountry', 'nz')">{{ tr('紐西蘭', 'New Zealand') }}</button>
     </div>
@@ -114,7 +114,7 @@
 </template>
 
 <script setup lang="ts">
-import { NZ_ENABLED, searchTypesFor } from "../lib/browse"
+import { searchTypesFor } from "../lib/browse"
 import { ref, nextTick, onMounted, computed } from 'vue'
 import { locale, localeRegion, t as tr } from '../lib/locale'
 

@@ -270,7 +270,7 @@ import { pb } from "./lib/pb";
 import { fetchElevation } from "./lib/elevation";
 import { hotSpringRoute } from "./lib/hotSpring";
 import { routeGpx } from "./lib/routeGpx";
-import { NZ_ENABLED, matchesBrowseType, searchTypesFor } from "./lib/browse";
+import { matchesBrowseType, searchTypesFor } from "./lib/browse";
 import { fetchAllWaterLevels, waterTone, nzWaterStations, type WaterStation, type WaterTone } from "./lib/waterLevel";
 import { haversineKm } from "./lib/geo";
 import { useResizableWidth } from "./lib/useResizableWidth";
@@ -339,7 +339,6 @@ function openSearch() {
 }
 
 function changeSearchCountry(country: 'tw' | 'nz') {
-  if (!NZ_ENABLED) country = 'tw';
   if (country === hydrologyCountry.value) return;
   const previous = searchTypesFor(hydrologyCountry.value)
   const next = searchTypesFor(country)
@@ -377,7 +376,6 @@ function changeBrowseMode(mode: "route" | "hotSpring" | "nz" | "hydrology") {
 }
 
 function changeHydrologyCountry(country: 'tw' | 'nz') {
-  if (!NZ_ENABLED) country = 'tw';
   hydrologyCountry.value = country;
   detailItem.value = null;
   waterStationDetail.value = null;
@@ -946,8 +944,8 @@ async function fetchRoutes(showOverlay: boolean) {
         filter: "type = '溪降' || type = '野溪溫泉'",
         fields: twFields,
       }),
-      NZ_ENABLED ? pb.collection("nz_routes").getFullList({ sort: nameF })
-        .catch(() => [] as any[]) : Promise.resolve([]), // collection may not exist yet
+      pb.collection("nz_routes").getFullList({ sort: nameF })
+        .catch(() => [] as any[]), // collection may not exist yet
       pb.collection("hot_spring").getFullList({ sort: nameF })
         .catch(() => [] as any[]), // don't let hot springs block canyon routes
     ]);
@@ -979,10 +977,10 @@ onMounted(async () => {
   // Restore filter state from URL before loading
   const sp = new URLSearchParams(location.search);
   const view = sp.get("view");
-  if ((NZ_ENABLED && view === "nz") || view === "hotSpring" || view === "hydrology" || view === "search") {
+  if (view === "nz" || view === "hotSpring" || view === "hydrology" || view === "search") {
     browseMode.value = view;
   }
-  hydrologyCountry.value = NZ_ENABLED && (view === 'nz' || ((view === 'hydrology' || view === 'search') && sp.get('country') === 'nz')) ? 'nz' : 'tw';
+  hydrologyCountry.value = (view === 'nz' || ((view === 'hydrology' || view === 'search') && sp.get('country') === 'nz')) ? 'nz' : 'tw';
   if (sp.get("q")) searchQuery.value = sp.get("q")!;
   if (sp.get("type")) {
     const valid: SearchType[] = [...searchTypesFor(hydrologyCountry.value)];
