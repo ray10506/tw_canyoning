@@ -46,7 +46,7 @@
 
 ### `hot_spring`
 
-`total_distance_km` 為選填 number（最小值 0），代表路線全程步行總里程，單位公里，包含小數；未填或 0 不在前台顯示，不代表實際距離為零。一律為來回里程（使用者指定）。馬陵 12（GPX 單程 5.99 km，終點即溫泉）、嘎拉賀 3、芽丁 6.4（含停車點至下切點約 0.5 km 林道）、栗松 2.9 為 GPX 平面距離換算；精英無 GPX，以停車點至溫泉直線約 75 m 來回計 0.15。寫入腳本為 `scripts/update-hot-spring-info.mjs`。顯示於行程規劃的全程時間旁。
+`total_distance_km` 為選填 number（最小值 0），單位公里，包含小數；未填或 0 不在前台顯示，不代表實際距離為零。顯示於行程規劃的行程時間旁。里程範圍（單程、往返或待核對）由 `distance_basis`（選填 text）標示，前台 `distanceLabel` 依此顯示標籤：`selected_track_one_way`、`source_report_one_way` 為「單程里程」；`source_report_round_trip` 為「往返里程」；含 `unconfirmed` 者為「紀錄里程（範圍待核對）」；其他值或空值為「總里程」。`source_report_round_trip_track_is_one_way` 代表數值為來源所載往返里程，但所附軌跡僅單程。`total_distance_km` 與 `distance_basis` 必須一起更新。
 
 獨立的野溪溫泉資料表，既有 `name` 為必填。以下新增欄位均為選填 text，沿用 `canyon_routes` 的儲存格式；不改動既有紀錄與存取規則。
 
