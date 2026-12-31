@@ -800,7 +800,7 @@ const distanceLabel = computed(() => {
   const basis = d.value.distance_basis || '';
   if (['selected_track_one_way', 'source_report_one_way'].includes(basis))
     return locale.value === 'en' ? 'One-way distance' : '單程里程';
-  if (basis === 'source_report_round_trip')
+  if (['source_report_round_trip', 'selected_track_roundtrip'].includes(basis))
     return locale.value === 'en' ? 'Round-trip distance' : '往返里程';
   if (d.value.type === '野溪溫泉' && basis.includes('unconfirmed'))
     return locale.value === 'en' ? 'Recorded distance (coverage unconfirmed)' : '紀錄里程（範圍待核對）';
